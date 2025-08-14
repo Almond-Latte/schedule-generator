@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>カレンダーで選ぶ日程候補ジェネレーター</title>
+    
+    <!-- flatpickrのCSSを読み込み -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    
+    <!-- CSSをHTML内に直接記述 -->
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: white;
+            padding: 20px 30px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+            margin-top: 20px;
+        }
+
+        h1 {
+            font-size: 22px;
+            margin-top: 0;
+            text-align: center;
+        }
+
+        p {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        /* flatpickr用の入力欄のスタイル */
+        #datePicker {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            text-align: center;
+            cursor: pointer;
+            background-color: #fff;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid #eee;
+            margin: 30px 0;
+        }
+
+        h2 {
+            font-size: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            font-size: 14px;
+            font-family: "SF Mono", "Fira Code", "Fira Mono", "Roboto Mono", monospace;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background-color: #f9f9f9;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📅 カレンダーで選ぶ日程候補ジェネレーター</h1>
+        <p>カレンダーで開始日と終了日をクリックして範囲を選択してください。</p>
+
+        <!-- カレンダーを表示するための入力欄 -->
+        <input type="text" id="datePicker" placeholder="ここをクリックして日付を選択...">
+
+        <hr>
+
+        <h2>生成結果</h2>
+        <p>下のテキストをすべてコピーして、調整さんに貼り付けてください。</p>
+        <textarea id="output" rows="15" readonly placeholder="日付を選択すると、ここに日程リストが生成されます..."></textarea>
+    </div>
+
+    <!-- flatpickrのJavaScript本体を読み込み -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <!-- 日本語化のための追加ファイルを読み込み -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ja.js"></script>
+    
+    <!-- JavaScriptをHTML内に直接記述 -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const outputTextarea = document.getElementById('output');
+
+            // flatpickrを初期化
+            flatpickr("#datePicker", {
+                mode: "range", // 範囲選択モード
+                locale: "ja",  // 日本語化
+                dateFormat: "Y-m-d", // 日付の内部的なフォーマット
+                // 日付が選択されたら（選択完了したら）実行される関数
+                onClose: function(selectedDates) {
+                    // 選択された日付が2つ（開始日と終了日）でない場合は何もしない
+                    if (selectedDates.length !== 2) {
+                        outputTextarea.value = '日付の範囲を選択してください。';
+                        return;
+                    }
+
+                    const startDate = selectedDates[0];
+                    const endDate = selectedDates[1];
+
+                    generateSchedule(startDate, endDate);
+                }
+            });
+
+            // 日程を生成してテキストエリアに表示する関数
+            function generateSchedule(startDate, endDate) {
+                const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+                const timeSlots = [
+                    "09:00-10:30", "10:40-12:10", "13:00-14:30", "14:40-16:10",
+                    "16:20-17:50", "18:00-19:30", "19:30-21:00"
+                ];
+                
+                const results = [];
+                // ループ用の日付変数に開始日をコピーして設定
+                let currentDate = new Date(startDate);
+
+                // currentDateが終了日になるまでループ
+                while (currentDate <= endDate) {
+                    const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+                    const day = String(currentDate.getDate()).padStart(2, '0');
+                    const weekday = weekdays[currentDate.getDay()];
+                    const dateStr = `${month}/${day}(${weekday})`;
+            
+                    for (const timeSlot of timeSlots) {
+                        results.push(`${dateStr} ${timeSlot}`);
+                    }
+            
+                    // タイムゾーンの問題を避けるため、安全に次の日に進める
+                    currentDate.setDate(currentDate.getDate() + 1);
+                }
+            
+                // 結果をテキストエリアに表示
+                outputTextarea.value = results.join('\n');
+            }
+        });
+    </script>
+</body>
+</html>
